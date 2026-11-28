@@ -1,0 +1,21 @@
+{
+  "name": "Amaze GO! \u2014 Arrow Puzzle",
+  "short_name": "Amaze GO!",
+  "description": "Calm, brain-teasing arrow escape puzzle game with 15 levels and Daily Challenge.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amaze GO! — Step 10: How to Play & Hardcore Mode</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --hud: #f8fafc;
+      --border: #e2e8f0;
+      --board: #e2e8f0;
+      --cell: #f8fafc;
+      --wall: #64748b;
+      --wall-shadow: #475569;
+      --quote-bg: #eef2ff;
+      --quote-border: #818cf8;
+      --quote-text: #312e81;
+      --arrow-bg: #4f46e5;
+      --arrow-shadow: #3730a3;
+      --shadow: rgba(15, 23, 42, 0.08);
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --hud: #0f172a;
+      --border: #334155;
+      --board: #0f172a;
+      --cell: #283548;
+      --wall: #475569;
+      --wall-shadow: #334155;
+      --quote-bg: #1e1b4b;
+      --quote-border: #6366f1;
+      --quote-text: #e0e7ff;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .game-card {
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: 0 12px 36px var(--shadow);
+      padding: 20px;
+      width: 100%;
+      max-width: 470px;
+      text-align: center;
+      transition: background 0.25s ease;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .title-group { display: flex; align-items: center; gap: 8px; }
+    h1 { font-size: 1.3rem; font-weight: 700; }
+
+    .badge {
+      background: #e0e7ff;
+      color: #4338ca;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .top-actions { display: flex; gap: 6px; }
+
+    .icon-btn {
+      background: var(--hud);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .icon-btn:hover { opacity: 0.85; }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: var(--hud);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .stat-label { color: var(--muted); font-weight: 500; margin-right: 4px; }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--hud);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+    }
+
+    .level-select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hearts { font-size: 0.98rem; letter-spacing: 2px; user-select: none; }
+
+    .quote-card {
+      background: var(--quote-bg);
+      border-left: 4px solid var(--quote-border);
+      color: var(--quote-text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      font-weight: 500;
+      text-align: left;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .status-bar {
+      min-height: 22px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+
+    .status-bar.error { color: #ef4444; }
+    .status-bar.win { color: #22c55e; }
+    .status-bar.hint { color: #f59e0b; }
+
+    .board {
+      display: grid;
+      gap: 6px;
+      background: var(--board);
+      padding: 10px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+    }
+
+    .cell {
+      background: var(--cell);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .wall-tile {
+      width: 100%;
+      height: 100%;
+      border-radius: 9px;
+      background: var(--wall);
+      box-shadow: inset 0 -3px 0 var(--wall-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      user-select: none;
+    }
+
+    .arrow-btn {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 9px;
+      background: var(--arrow-bg);
+      color: #ffffff;
+      font-size: 1.35rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 3px 0 var(--arrow-shadow);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, background 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .arrow-btn.compact6 { font-size: 1.15rem; }
+    .arrow-btn.compact7 { font-size: 0.98rem; }
+
+    .arrow-btn.locked-arrow {
+      background: #7c3aed;
+      box-shadow: 0 3px 0 #5b21b6;
+      opacity: 0.9;
+    }
+
+    .lock-badge {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      background: #0f172a;
+      color: #fde047;
+      font-size: 0.56rem;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 5px;
+      line-height: 1.15;
+    }
+
+    .arrow-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    .arrow-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #3730a3;
+    }
+
+    .arrow-btn:disabled { cursor: default; }
+
+    .arrow-btn.blocked {
+      background: #ef4444;
+      box-shadow: 0 3px 0 #b91c1c;
+      animation: shake 0.3s ease;
+    }
+
+    .arrow-btn.hint-glow {
+      background: #f59e0b;
+      box-shadow: 0 3px 0 #b45309, 0 0 0 3px rgba(245, 158, 11, 0.4);
+      animation: pulse 0.9s infinite alternate;
+    }
+
+    .arrow-btn.fly-up { transform: translateY(-160%) scale(0.85); opacity: 0; }
+    .arrow-btn.fly-down { transform: translateY(160%) scale(0.85); opacity: 0; }
+    .arrow-btn.fly-left { transform: translateX(-160%) scale(0.85); opacity: 0; }
+    .arrow-btn.fly-right { transform: translateX(160%) scale(0.85); opacity: 0; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .counter { font-size: 0.84rem; color: var(--muted); font-weight: 500; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .action-btn {
+      background: #334155;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .action-btn:hover:not(:disabled) { opacity: 0.9; }
+    .action-btn:disabled { opacity: 0.45; cursor: default; }
+    .action-btn.hint-btn { background: #f59e0b; }
+    .action-btn.primary { background: #16a34a; }
+    .hidden { display: none; }
+
+    .icon-btn.hardcore-on {
+      background: #dc2626;
+      border-color: #b91c1c;
+      color: #ffffff;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      background: var(--card);
+      color: var(--text);
+      border-radius: 20px;
+      padding: 22px;
+      width: 100%;
+      max-width: 380px;
+      text-align: left;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-box h2 {
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+
+    .modal-box ul {
+      padding-left: 18px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-box li {
+      margin-bottom: 6px;
+    }
+
+    .modal-close {
+      width: 100%;
+      background: #4f46e5;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+</head>
+<body>
+  <div class="game-card">
+    <div class="header">
+      <div class="title-group">
+        <h1>Amaze GO!</h1>
+        <span class="badge">Step 10</span>
+      </div>
+      <div class="top-actions">
+        <button id="helpBtn" class="icon-btn" aria-label="How to play">❓</button>
+        <button id="hardcoreBtn" class="icon-btn" aria-label="Toggle hardcore mode">🔥 Hardcore</button>
+        <button id="colorBtn" class="icon-btn" aria-label="Change arrow color">🎨 Indigo</button>
+        <button id="themeBtn" class="icon-btn" aria-label="Toggle dark mode">🌙</button>
+        <button id="soundBtn" class="icon-btn" aria-label="Toggle sound">🔊</button>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div><span class="stat-label">Time:</span><span id="timerVal">00:00</span></div>
+      <div><span class="stat-label">Score:</span><span id="scoreVal">0</span></div>
+      <div><span class="stat-label">Streak:</span><span id="streakVal">0 🔥</span></div>
+      <div><span class="stat-label">Best:</span><span id="bestVal">0</span></div>
+    </div>
+
+    <div class="hud">
+      <select id="levelSelect" class="level-select" aria-label="Choose level"></select>
+      <div id="hearts" class="hearts" aria-label="Lives remaining"></div>
+    </div>
+
+    <div id="quoteCard" class="quote-card hidden"></div>
+    <div id="status" class="status-bar">Clear arrows in order! 🧱 blocks paths, 🔒 unlocks as you clear.</div>
+
+    <div id="board" class="board"></div>
+
+    <div class="controls">
+      <span id="remaining" class="counter">Arrows left: 0</span>
+      <div class="btn-group">
+        <button id="hintBtn" class="action-btn hint-btn">💡 Hint</button>
+        <button id="resetBtn" class="action-btn">Retry</button>
+        <button id="nextBtn" class="action-btn primary hidden">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-box">
+      <h2 id="helpTitle">How to Play Amaze GO!</h2>
+      <ul>
+        <li><strong>Tap a clear arrow</strong> to slide it off the board in the direction it points.</li>
+        <li><strong>🧱 Stone walls</strong> block paths permanently—route around them.</li>
+        <li><strong>🔒 Locked arrows</strong> show how many other arrows you must clear before they unlock.</li>
+        <li><strong>❤️ Hearts:</strong> Wrong taps cost 1 heart (3 hearts in normal mode).</li>
+        <li><strong>🔥 Hardcore mode:</strong> Only 1 heart and no hints, but every win earns <strong>2× points</strong>!</li>
+      </ul>
+      <button id="closeHelpBtn" class="modal-close">Got it, let's play!</button>
+    </div>
+  </div>
+
+  <script>
+    const LEVELS = [{"name": "Lvl 1", "size": 4, "walls": [], "arrows": [{"row": 0, "col": 0, "dir": "right", "unlockAfter": 0}, {"row": 0, "col": 1, "dir": "right", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 2, "col": 0, "dir": "down", "unlockAfter": 0}, {"row": 2, "col": 2, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 3, "dir": "up", "unlockAfter": 0}]}, {"name": "Lvl 2", "size": 4, "walls": [{"row": 3, "col": 2}], "arrows": [{"row": 0, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 0, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "right", "unlockAfter": 0}, {"row": 1, "col": 3, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 0, "dir": "right", "unlockAfter": 0}, {"row": 2, "col": 1, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 0, "dir": "up", "unlockAfter": 0}]}, {"name": "Lvl 3", "size": 5, "walls": [{"row": 0, "col": 2}, {"row": 0, "col": 3}], "arrows": [{"row": 0, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 0, "dir": "right", "unlockAfter": 0}, {"row": 2, "col": 3, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 3, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 4, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 0, "dir": "up", "unlockAfter": 0}, {"row": 4, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 3, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 4, "dir": "down", "unlockAfter": 3}]}, {"name": "Lvl 4", "size": 5, "walls": [{"row": 1, "col": 1}, {"row": 2, "col": 1}, {"row": 4, "col": 4}], "arrows": [{"row": 0, "col": 0, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "right", "unlockAfter": 4}, {"row": 1, "col": 0, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 3, "dir": "right", "unlockAfter": 0}, {"row": 1, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 2, "col": 3, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 3, "dir": "right", "unlockAfter": 7}, {"row": 4, "col": 0, "dir": "up", "unlockAfter": 0}, {"row": 4, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 2, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 3, "dir": "left", "unlockAfter": 0}]}, {"name": "Lvl 5", "size": 6, "walls": [{"row": 0, "col": 5}, {"row": 2, "col": 4}, {"row": 4, "col": 3}, {"row": 4, "col": 4}], "arrows": [{"row": 0, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 0, "col": 2, "dir": "left", "unlockAfter": 8}, {"row": 0, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 4, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 2, "col": 2, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 3, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 5, "dir": "down", "unlockAfter": 4}, {"row": 3, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 3, "col": 3, "dir": "up", "unlockAfter": 0}, {"row": 5, "col": 0, "dir": "left", "unlockAfter": 11}, {"row": 5, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 5, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 5, "col": 4, "dir": "left", "unlockAfter": 0}, {"row": 5, "col": 5, "dir": "right", "unlockAfter": 0}]}, {"size": 5, "walls": [{"row": 0, "col": 2}, {"row": 3, "col": 3}, {"row": 4, "col": 1}], "arrows": [{"row": 0, "col": 0, "dir": "down", "unlockAfter": 3}, {"row": 0, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 2, "dir": "right", "unlockAfter": 0}, {"row": 1, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 2, "col": 1, "dir": "up", "unlockAfter": 7}, {"row": 2, "col": 3, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 4, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 4, "dir": "down", "unlockAfter": 0}, {"row": 4, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 4, "col": 4, "dir": "right", "unlockAfter": 0}], "name": "Lvl 6"}, {"size": 5, "walls": [{"row": 0, "col": 3}, {"row": 3, "col": 3}, {"row": 4, "col": 2}], "arrows": [{"row": 0, "col": 0, "dir": "down", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 2, "dir": "left", "unlockAfter": 6}, {"row": 1, "col": 3, "dir": "right", "unlockAfter": 10}, {"row": 1, "col": 4, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 2, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 4, "dir": "up", "unlockAfter": 3}, {"row": 4, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 3, "dir": "down", "unlockAfter": 0}], "name": "Lvl 7"}, {"size": 6, "walls": [{"row": 2, "col": 2}, {"row": 2, "col": 5}, {"row": 3, "col": 4}, {"row": 5, "col": 1}], "arrows": [{"row": 0, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 2, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 3, "dir": "down", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 0, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 5, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 1, "dir": "up", "unlockAfter": 12}, {"row": 3, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 5, "dir": "right", "unlockAfter": 4}, {"row": 4, "col": 0, "dir": "up", "unlockAfter": 8}, {"row": 4, "col": 3, "dir": "down", "unlockAfter": 0}, {"row": 4, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 5, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 0, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 3, "dir": "down", "unlockAfter": 0}], "name": "Lvl 8"}, {"size": 6, "walls": [{"row": 1, "col": 4}, {"row": 2, "col": 2}, {"row": 3, "col": 2}, {"row": 3, "col": 3}, {"row": 4, "col": 1}], "arrows": [{"row": 0, "col": 0, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 3, "dir": "right", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 5, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 5, "dir": "down", "unlockAfter": 13}, {"row": 2, "col": 0, "dir": "left", "unlockAfter": 9}, {"row": 2, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 0, "dir": "down", "unlockAfter": 0}, {"row": 4, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 2, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 5, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 0, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 2, "dir": "left", "unlockAfter": 0}, {"row": 5, "col": 3, "dir": "down", "unlockAfter": 4}, {"row": 5, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 5, "col": 5, "dir": "down", "unlockAfter": 0}], "name": "Lvl 9"}, {"size": 6, "walls": [{"row": 0, "col": 1}, {"row": 0, "col": 3}, {"row": 1, "col": 1}, {"row": 2, "col": 3}, {"row": 5, "col": 2}], "arrows": [{"row": 0, "col": 0, "dir": "left", "unlockAfter": 15}, {"row": 0, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "right", "unlockAfter": 4}, {"row": 0, "col": 5, "dir": "right", "unlockAfter": 8}, {"row": 1, "col": 4, "dir": "down", "unlockAfter": 0}, {"row": 2, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 2, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 1, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 1, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 2, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 5, "col": 0, "dir": "down", "unlockAfter": 12}, {"row": 5, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 5, "col": 5, "dir": "down", "unlockAfter": 0}], "name": "Lvl 10"}, {"size": 6, "walls": [{"row": 1, "col": 4}, {"row": 1, "col": 5}, {"row": 2, "col": 3}, {"row": 3, "col": 0}, {"row": 3, "col": 2}], "arrows": [{"row": 0, "col": 0, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 1, "dir": "left", "unlockAfter": 4}, {"row": 0, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 3, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 1, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 2, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 2, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 5, "dir": "down", "unlockAfter": 0}, {"row": 4, "col": 0, "dir": "right", "unlockAfter": 17}, {"row": 4, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 5, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 5, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 2, "dir": "right", "unlockAfter": 9}, {"row": 5, "col": 3, "dir": "down", "unlockAfter": 13}, {"row": 5, "col": 4, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 5, "dir": "right", "unlockAfter": 0}], "name": "Lvl 11"}, {"size": 7, "walls": [{"row": 0, "col": 4}, {"row": 1, "col": 0}, {"row": 4, "col": 4}, {"row": 5, "col": 3}, {"row": 6, "col": 3}, {"row": 6, "col": 6}], "arrows": [{"row": 0, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 5, "dir": "right", "unlockAfter": 15}, {"row": 0, "col": 6, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 3, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 2, "col": 2, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 1, "dir": "right", "unlockAfter": 5}, {"row": 3, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 4, "col": 3, "dir": "up", "unlockAfter": 0}, {"row": 4, "col": 6, "dir": "right", "unlockAfter": 0}, {"row": 5, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 5, "col": 4, "dir": "right", "unlockAfter": 10}, {"row": 5, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 6, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 6, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 5, "dir": "down", "unlockAfter": 19}], "name": "Lvl 12"}, {"size": 7, "walls": [{"row": 0, "col": 0}, {"row": 1, "col": 0}, {"row": 3, "col": 1}, {"row": 3, "col": 3}, {"row": 3, "col": 4}, {"row": 6, "col": 6}], "arrows": [{"row": 0, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 5, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 6, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 2, "dir": "right", "unlockAfter": 0}, {"row": 1, "col": 3, "dir": "right", "unlockAfter": 0}, {"row": 1, "col": 6, "dir": "right", "unlockAfter": 0}, {"row": 2, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 1, "dir": "right", "unlockAfter": 16}, {"row": 2, "col": 6, "dir": "up", "unlockAfter": 20}, {"row": 3, "col": 0, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 6, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 5, "dir": "left", "unlockAfter": 0}, {"row": 4, "col": 6, "dir": "right", "unlockAfter": 0}, {"row": 5, "col": 0, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 1, "dir": "left", "unlockAfter": 10}, {"row": 5, "col": 5, "dir": "right", "unlockAfter": 5}, {"row": 5, "col": 6, "dir": "right", "unlockAfter": 0}, {"row": 6, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 3, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 4, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 5, "dir": "left", "unlockAfter": 0}], "name": "Lvl 13"}, {"size": 7, "walls": [{"row": 0, "col": 3}, {"row": 1, "col": 1}, {"row": 1, "col": 6}, {"row": 2, "col": 0}, {"row": 2, "col": 5}, {"row": 5, "col": 1}, {"row": 5, "col": 5}], "arrows": [{"row": 0, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 0, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 5, "dir": "right", "unlockAfter": 5}, {"row": 0, "col": 6, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 4, "dir": "down", "unlockAfter": 15}, {"row": 2, "col": 2, "dir": "up", "unlockAfter": 0}, {"row": 3, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 1, "dir": "left", "unlockAfter": 10}, {"row": 3, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 3, "col": 3, "dir": "down", "unlockAfter": 19}, {"row": 3, "col": 6, "dir": "down", "unlockAfter": 22}, {"row": 4, "col": 0, "dir": "down", "unlockAfter": 0}, {"row": 4, "col": 1, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 4, "dir": "down", "unlockAfter": 0}, {"row": 4, "col": 6, "dir": "right", "unlockAfter": 0}, {"row": 5, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 5, "col": 6, "dir": "right", "unlockAfter": 0}, {"row": 6, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 6, "col": 1, "dir": "left", "unlockAfter": 0}, {"row": 6, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 3, "dir": "right", "unlockAfter": 0}, {"row": 6, "col": 4, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 5, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 6, "dir": "right", "unlockAfter": 0}], "name": "Lvl 14"}, {"size": 7, "walls": [{"row": 1, "col": 4}, {"row": 1, "col": 6}, {"row": 3, "col": 5}, {"row": 4, "col": 0}, {"row": 5, "col": 6}, {"row": 6, "col": 0}, {"row": 6, "col": 5}], "arrows": [{"row": 0, "col": 0, "dir": "up", "unlockAfter": 23}, {"row": 0, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 2, "dir": "right", "unlockAfter": 0}, {"row": 0, "col": 3, "dir": "right", "unlockAfter": 0}, {"row": 0, "col": 4, "dir": "up", "unlockAfter": 0}, {"row": 0, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 0, "col": 6, "dir": "up", "unlockAfter": 0}, {"row": 1, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 1, "col": 5, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 2, "col": 1, "dir": "up", "unlockAfter": 0}, {"row": 2, "col": 4, "dir": "down", "unlockAfter": 16}, {"row": 2, "col": 5, "dir": "right", "unlockAfter": 0}, {"row": 3, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 3, "dir": "left", "unlockAfter": 0}, {"row": 3, "col": 6, "dir": "right", "unlockAfter": 20}, {"row": 4, "col": 2, "dir": "right", "unlockAfter": 5}, {"row": 4, "col": 4, "dir": "right", "unlockAfter": 0}, {"row": 4, "col": 6, "dir": "right", "unlockAfter": 0}, {"row": 5, "col": 0, "dir": "left", "unlockAfter": 0}, {"row": 5, "col": 1, "dir": "down", "unlockAfter": 11}, {"row": 5, "col": 3, "dir": "down", "unlockAfter": 0}, {"row": 5, "col": 4, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 1, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 2, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 3, "dir": "down", "unlockAfter": 0}, {"row": 6, "col": 6, "dir": "down", "unlockAfter": 0}], "name": "Lvl 15"}];
+
+    const QUOTES = [
+      "Two more down — your focus is getting sharper with every move!<br>Keep that momentum rolling, the next puzzle is waiting for you.",
+      "Look at how fast you untangled that grid — pure strategy in action!<br>Don't stop now, you're just getting warmed up.",
+      "Every tricky wall you cleared proved you can crack any pattern.<br>One more level, one more win — let's see how far your streak goes!",
+      "Calm mind, sharp eyes, clean board — you're mastering the maze!<br>Ready to push your streak even higher on the next challenge?",
+      "Small steps build unstoppable momentum, and you're flying through!<br>Keep going — the tougher grids ahead are no match for you.",
+      "You turned chaos into clarity without breaking a sweat.<br>Take a deep breath and conquer the next level!",
+      "Great puzzle solvers don't rush — they see the path before anyone else.<br>Your best streak is right around the corner, keep playing!",
+      "Another pair of levels crushed — your brain is in total flow state!<br>Hit Next and keep the winning streak alive!"
+    ];
+
+    const MAX_HEARTS = 3;
+    const DIRS = ['up', 'down', 'left', 'right'];
+    const ARROWS_SYMBOL = { up: '↑', down: '↓', left: '←', right: '→' };
+    const DIRECTION_STEP = {
+      up:    { dr: -1, dc: 0 },
+      down:  { dr: 1,  dc: 0 },
+      left:  { dr: 0,  dc: -1 },
+      right: { dr: 0,  dc: 1 }
+    };
+
+    let currentMode = 0; // 0..14 or 'rand6'
+    let gridSize = 4;
+    let arrows = [];
+    let walls = [];
+    let clearedCount = 0;
+    let levelsSolvedSession = 0;
+    let currentRandomLayout = { arrows: [], walls: [] };
+    let hearts = MAX_HEARTS;
+    let isLocked = false;
+    let hintedArrow = null;
+    let soundEnabled = true;
+    let darkMode = false;
+    let hardcoreMode = false;
+    let audioCtx = null;
+
+    const ARROW_THEMES = [
+      { name: '🎨 Indigo',  bg: '#4f46e5', shadow: '#3730a3' },
+      { name: '🌊 Ocean',   bg: '#0284c7', shadow: '#0369a1' },
+      { name: '🌅 Sunset',  bg: '#ea580c', shadow: '#c2410c' },
+      { name: '🌿 Emerald', bg: '#059669', shadow: '#047857' }
+    ];
+    let arrowThemeIdx = 0;
+    let elapsedSeconds = 0;
+    let timerId = null;
+    let bestTimes = {};
+    let lastDailyDate = '';
+
+    let score = 0;
+    let streak = 0;
+    let bestScore = 0;
+
+    const colorBtn = document.getElementById('colorBtn');
+    const timerValEl = document.getElementById('timerVal');
+    const helpBtn = document.getElementById('helpBtn');
+    const hardcoreBtn = document.getElementById('hardcoreBtn');
+    const helpModal = document.getElementById('helpModal');
+    const closeHelpBtn = document.getElementById('closeHelpBtn');
+    const themeBtn = document.getElementById('themeBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const scoreValEl = document.getElementById('scoreVal');
+    const streakValEl = document.getElementById('streakVal');
+    const bestValEl = document.getElementById('bestVal');
+    const levelSelect = document.getElementById('levelSelect');
+    const heartsEl = document.getElementById('hearts');
+    const quoteCardEl = document.getElementById('quoteCard');
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const remainingEl = document.getElementById('remaining');
+    const hintBtn = document.getElementById('hintBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function loadSavedProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('amaze_go_save') || '{}');
+        score = Number(saved.score) || 0;
+        streak = Number(saved.streak) || 0;
+        bestScore = Number(saved.bestScore) || 0;
+        darkMode = Boolean(saved.darkMode);
+        arrowThemeIdx = Number(saved.arrowThemeIdx) || 0;
+        bestTimes = saved.bestTimes && typeof saved.bestTimes === 'object' ? saved.bestTimes : {};
+        lastDailyDate = typeof saved.lastDailyDate === 'string' ? saved.lastDailyDate : '';
+      } catch (e) {
+        score = 0; streak = 0; bestScore = 0; bestTimes = {};
+      }
+      applyTheme();
+      applyArrowTheme();
+      renderStats();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem('amaze_go_save', JSON.stringify({
+          score, streak, bestScore, darkMode, arrowThemeIdx, bestTimes, lastDailyDate
+        }));
+      } catch (e) {}
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark', darkMode);
+      themeBtn.textContent = darkMode ? '☀️' : '🌙';
+    }
+
+    function applyArrowTheme() {
+      const theme = ARROW_THEMES[arrowThemeIdx % ARROW_THEMES.length];
+      document.documentElement.style.setProperty('--arrow-bg', theme.bg);
+      document.documentElement.style.setProperty('--arrow-shadow', theme.shadow);
+      colorBtn.textContent = theme.name;
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const secStr = String(sec % 60).padStart(2, '0');
+      return `${m}:${secStr}`;
+    }
+
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      elapsedSeconds = 0;
+      timerValEl.textContent = formatTime(0);
+      timerId = setInterval(() => {
+        elapsedSeconds += 1;
+        timerValEl.textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function renderStats() {
+      scoreValEl.textContent = score;
+      streakValEl.textContent = streak + ' 🔥';
+      bestValEl.textContent = bestScore;
+    }
+
+    function populateLevelSelect() {
+      levelSelect.innerHTML = '';
+      LEVELS.forEach((lvl, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `${lvl.name} (${lvl.size}×${lvl.size})`;
+        levelSelect.appendChild(opt);
+      });
+      const dailyOpt = document.createElement('option');
+      dailyOpt.value = 'daily';
+      dailyOpt.textContent = '📅 Daily Challenge (6×6)';
+      levelSelect.appendChild(dailyOpt);
+
+      const randOpt = document.createElement('option');
+      randOpt.value = 'rand6';
+      randOpt.textContent = '🎲 Endless Hard (6×6)';
+      levelSelect.appendChild(randOpt);
+    }
+
+    function playTone(freq, duration, type, endFreq) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playWhoosh() { playTone(380, 0.16, 'sine', 740); }
+    function playBlocked() { playTone(150, 0.18, 'triangle', 100); }
+    function playWin() {
+      playTone(523, 0.14, 'sine');
+      setTimeout(() => playTone(659, 0.14, 'sine'), 110);
+      setTimeout(() => playTone(784, 0.25, 'sine'), 220);
+    }
+
+    function isPathClearInList(target, arrowList, wallList, size) {
+      const step = DIRECTION_STEP[target.dir];
+      let r = target.row + step.dr;
+      let c = target.col + step.dc;
+
+      while (r >= 0 && r < size && c >= 0 && c < size) {
+        if (wallList.some(w => w.row === r && w.col === c)) return false;
+        if (arrowList.some(a => !a.leaving && a.row === r && a.col === c)) return false;
+        r += step.dr;
+        c += step.dc;
+      }
+      return true;
+    }
+
+    function isSolvable(arrowList, wallList, size) {
+      const remaining = arrowList.map(a => ({ ...a }));
+      let cleared = 0;
+      while (remaining.length > 0) {
+        const idx = remaining.findIndex(
+          a => cleared >= (a.unlockAfter || 0) && isPathClearInList(a, remaining, wallList, size)
+        );
+        if (idx === -1) return false;
+        remaining.splice(idx, 1);
+        cleared += 1;
+      }
+      return true;
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function createSeededRng(seedStr) {
+      let h = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function() {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generateHardRandomLevel(size, arrowCount, wallCount, rng) {
+      const rand = rng || Math.random;
+      const cells = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) cells.push({ row: r, col: c });
+      }
+      const lockThresholds = [4, 8, 12];
+
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const shuffled = [...cells].sort(() => rand() - 0.5);
+        const wallList = shuffled.slice(0, wallCount);
+        const available = shuffled.slice(wallCount);
+        const placed = [];
+        let ok = true;
+
+        for (let i = 0; i < arrowCount; i++) {
+          const candidates = [];
+          for (const cell of available) {
+            for (const dir of DIRS) {
+              const a = { row: cell.row, col: cell.col, dir, unlockAfter: 0 };
+              if (isPathClearInList(a, placed, wallList, size)) candidates.push(a);
+            }
+          }
+          if (candidates.length === 0) { ok = false; break; }
+          const pick = candidates[Math.floor(rand() * candidates.length)];
+          placed.push(pick);
+          const rmIdx = available.findIndex(c => c.row === pick.row && c.col === pick.col);
+          available.splice(rmIdx, 1);
+        }
+
+        if (!ok) continue;
+
+        lockThresholds.forEach((th, idx) => {
+          if (idx < placed.length) {
+            placed[idx].unlockAfter = Math.min(th, arrowCount - 1 - idx);
+          }
+        });
+
+        if (isSolvable(placed, wallList, size)) {
+          return { arrows: placed, walls: wallList };
+        }
+      }
+      return {
+        arrows: LEVELS[4].arrows.map(a => ({ ...a })),
+        walls: LEVELS[4].walls.map(w => ({ ...w }))
+      };
+    }
+
+    function loadLevel(mode, keepRandomLayout) {
+      currentMode = mode;
+      levelSelect.value = String(mode);
+      hintedArrow = null;
+      clearedCount = 0;
+      hearts = hardcoreMode ? 1 : MAX_HEARTS;
+      hintBtn.disabled = hardcoreMode;
+      isLocked = false;
+      nextBtn.classList.add('hidden');
+      quoteCardEl.classList.add('hidden');
+
+      if (mode === 'daily') {
+        gridSize = 6;
+        const dailyLayout = generateHardRandomLevel(6, 18, 4, createSeededRng('amaze-daily-' + getTodayKey()));
+        arrows = dailyLayout.arrows.map(a => ({ ...a, leaving: false }));
+        walls = dailyLayout.walls.map(w => ({ ...w }));
+      } else if (mode === 'rand6') {
+        gridSize = 6;
+        if (!keepRandomLayout || currentRandomLayout.arrows.length === 0) {
+          currentRandomLayout = generateHardRandomLevel(6, 18, 4);
+        }
+        arrows = currentRandomLayout.arrows.map(a => ({ ...a, leaving: false }));
+        walls = currentRandomLayout.walls.map(w => ({ ...w }));
+      } else {
+        const level = LEVELS[mode];
+        gridSize = level.size;
+        arrows = level.arrows.map(a => ({ ...a, leaving: false }));
+        walls = level.walls.map(w => ({ ...w }));
+      }
+
+      startTimer();
+      const dailyDone = mode === 'daily' && lastDailyDate === getTodayKey();
+      setStatus(
+        dailyDone
+          ? "You already cleared today's Daily Challenge! Replay anytime."
+          : 'Tap a clear arrow! 🧱 blocks paths, 🔒 unlocks as you clear.',
+        dailyDone ? 'win' : ''
+      );
+      renderHearts();
+      renderBoard();
+    }
+
+    function setStatus(message, type) {
+      statusEl.textContent = message;
+      statusEl.className = 'status-bar' + (type ? ' ' + type : '');
+    }
+
+    function renderHearts() {
+      const totalHearts = hardcoreMode ? 1 : MAX_HEARTS;
+      heartsEl.textContent = '❤️'.repeat(hearts) + '🤍'.repeat(Math.max(0, totalHearts - hearts));
+    }
+
+    function showMilestoneQuote() {
+      const quoteIndex = Math.floor((levelsSolvedSession / 2) - 1) % QUOTES.length;
+      quoteCardEl.innerHTML = '✨ ' + QUOTES[quoteIndex];
+      quoteCardEl.classList.remove('hidden');
+    }
+
+    function handleArrowClick(clickedArrow, buttonEl) {
+      if (isLocked || clickedArrow.leaving) return;
+
+      const movesNeeded = (clickedArrow.unlockAfter || 0) - clearedCount;
+      if (movesNeeded > 0) {
+        playBlocked();
+        buttonEl.classList.add('blocked');
+        setTimeout(() => buttonEl.classList.remove('blocked'), 320);
+        setStatus(`Locked! Clear ${movesNeeded} more arrow${movesNeeded > 1 ? 's' : ''} first.`, 'error');
+        return;
+      }
+
+      if (isPathClearInList(clickedArrow, arrows, walls, gridSize)) {
+        playWhoosh();
+        hintedArrow = null;
+        clickedArrow.leaving = true;
+        buttonEl.disabled = true;
+        buttonEl.classList.remove('hint-glow');
+        buttonEl.classList.add('fly-' + clickedArrow.dir);
+
+        setTimeout(() => {
+          arrows = arrows.filter(a => a !== clickedArrow);
+          clearedCount += 1;
+          renderBoard();
+
+          if (arrows.length === 0) {
+            isLocked = true;
+            stopTimer();
+            playWin();
+            if (typeof confetti === 'function') {
+              const big = currentMode === LEVELS.length - 1 || currentMode === 'daily';
+              confetti({ particleCount: big ? 110 : 55, spread: big ? 85 : 60, origin: { y: 0.65 } });
+            }
+            levelsSolvedSession += 1;
+            const totalHearts = hardcoreMode ? 1 : MAX_HEARTS;
+            const bonus = hearts === totalHearts ? 50 : 20;
+            const mult = hardcoreMode ? 2 : 1;
+            score += (gridSize * 15 + bonus) * mult;
+            streak += 1;
+            if (score > bestScore) bestScore = score;
+
+            const lvlKey = String(currentMode);
+            let timeNote = ` (${formatTime(elapsedSeconds)})`;
+            if (currentMode === 'daily') {
+              lastDailyDate = getTodayKey();
+              timeNote = ` — Daily Complete (${formatTime(elapsedSeconds)})!`;
+            } else if (currentMode !== 'rand6' && (bestTimes[lvlKey] === undefined || elapsedSeconds < bestTimes[lvlKey])) {
+              bestTimes[lvlKey] = elapsedSeconds;
+              timeNote = ` — New Best: ${formatTime(elapsedSeconds)}!`;
+            }
+
+            renderStats();
+            saveProgress();
+
+            if (levelsSolvedSession % 2 === 0) {
+              showMilestoneQuote();
+            }
+
+            const perfectText = hardcoreMode ? ' (2× Hardcore!)' : (hearts === MAX_HEARTS ? ' Perfect (+50)!' : '');
+            setStatus('Level cleared!' + perfectText + timeNote, 'win');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = currentMode === 'rand6' ? 'New 6×6 →' : 'Next →';
+          } else {
+            setStatus('Nice move! Keep going.', '');
+          }
+        }, 240);
+      } else {
+        playBlocked();
+        hearts = Math.max(0, hearts - 1);
+        renderHearts();
+        buttonEl.classList.add('blocked');
+        setTimeout(() => buttonEl.classList.remove('blocked'), 320);
+
+        if (hearts === 0) {
+          isLocked = true;
+          stopTimer();
+          streak = 0;
+          renderStats();
+          saveProgress();
+          setStatus('Out of hearts! Streak reset. Tap Retry!', 'error');
+        } else {
+          setStatus('Blocked! Lost 1 heart.', 'error');
+        }
+      }
+    }
+
+    function showHint() {
+      if (isLocked || arrows.length === 0) return;
+      const valid = arrows.find(
+        a => !a.leaving && clearedCount >= (a.unlockAfter || 0) && isPathClearInList(a, arrows, walls, gridSize)
+      );
+      if (valid) {
+        hintedArrow = valid;
+        setStatus('Hint: Tap the glowing gold arrow!', 'hint');
+        renderBoard();
+      } else {
+        setStatus('No valid moves left — tap Retry!', 'error');
+      }
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+      remainingEl.textContent = 'Arrows left: ' + arrows.length;
+
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+
+          const isWall = walls.some(w => w.row === r && w.col === c);
+          if (isWall) {
+            const wallEl = document.createElement('div');
+            wallEl.className = 'wall-tile';
+            wallEl.textContent = '🧱';
+            wallEl.setAttribute('aria-label', 'Wall obstacle');
+            cell.appendChild(wallEl);
+          } else {
+            const arrow = arrows.find(a => a.row === r && a.col === c);
+            if (arrow) {
+              const movesNeeded = Math.max(0, (arrow.unlockAfter || 0) - clearedCount);
+              const sizeClass = gridSize >= 7 ? ' compact7' : (gridSize === 6 ? ' compact6' : '');
+              const btn = document.createElement('button');
+              btn.className =
+                'arrow-btn' +
+                sizeClass +
+                (movesNeeded > 0 ? ' locked-arrow' : '') +
+                (arrow === hintedArrow ? ' hint-glow' : '');
+              btn.textContent = ARROWS_SYMBOL[arrow.dir];
+              btn.setAttribute('aria-label', 'Arrow pointing ' + arrow.dir);
+
+              if (movesNeeded > 0) {
+                const badge = document.createElement('span');
+                badge.className = 'lock-badge';
+                badge.textContent = '🔒' + movesNeeded;
+                btn.appendChild(badge);
+              }
+
+              btn.addEventListener('click', () => handleArrowClick(arrow, btn));
+              cell.appendChild(btn);
+            }
+          }
+
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    levelSelect.addEventListener('change', (e) => {
+      const val = e.target.value;
+      loadLevel(val === 'rand6' || val === 'daily' ? val : Number(val), false);
+    });
+
+    hardcoreBtn.addEventListener('click', () => {
+      hardcoreMode = !hardcoreMode;
+      hardcoreBtn.classList.toggle('hardcore-on', hardcoreMode);
+      loadLevel(currentMode, true);
+    });
+
+    helpBtn.addEventListener('click', () => helpModal.classList.remove('hidden'));
+    closeHelpBtn.addEventListener('click', () => helpModal.classList.add('hidden'));
+    helpModal.addEventListener('click', (e) => {
+      if (e.target === helpModal) helpModal.classList.add('hidden');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') helpModal.classList.add('hidden');
+    });
+
+    colorBtn.addEventListener('click', () => {
+      arrowThemeIdx = (arrowThemeIdx + 1) % ARROW_THEMES.length;
+      applyArrowTheme();
+      saveProgress();
+    });
+
+    themeBtn.addEventListener('click', () => {
+      darkMode = !darkMode;
+      applyTheme();
+      saveProgress();
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    hintBtn.addEventListener('click', showHint);
+    resetBtn.addEventListener('click', () => loadLevel(currentMode, true));
+    nextBtn.addEventListener('click', () => {
+      if (currentMode === 'rand6' || currentMode === 'daily') {
+        loadLevel('rand6', false);
+      } else if (currentMode < LEVELS.length - 1) {
+        loadLevel(currentMode + 1, false);
+      } else {
+        loadLevel('daily', false);
+      }
+    });
+
+    window.onload = () => {
+      populateLevelSelect();
+      loadSavedProgress();
+      loadLevel(0);
+    };
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
